@@ -69,5 +69,6 @@ namespace Recipes
 	// SKSE co-save
 	void Save(SKSE::SerializationInterface* a_intfc);
 	void Load(SKSE::SerializationInterface* a_intfc);
+	void RedrawPlaced();  // on load: our dishes set out in the world, drawn again as the dishes they now are
 	void Revert();
 }

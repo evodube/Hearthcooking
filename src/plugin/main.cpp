@@ -16,6 +16,7 @@
 #include "Config.h"
 #include "Lang.h"
 #include "Cook.h"
+#include "Recipes.h"
 #include "Render3D.h"
 #include "Overlay.h"
 
@@ -132,6 +133,9 @@ namespace
 				}
 			}
 			Cook::OnGameLoaded();
+			if (a_msg->type == SKSE::MessagingInterface::kPostLoadGame) {
+				Recipes::RedrawPlaced();
+			}
 			break;
 		default:
 			break;

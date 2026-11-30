@@ -5,6 +5,8 @@
 
 #include "EspIds.h"
 
+#include <unordered_set>
+
 namespace Recipes
 {
 	namespace
@@ -625,6 +627,48 @@ namespace Recipes
 				a_intfc->WriteRecordData(t);
 			}
 		}
+	}
+
+	void RedrawPlaced()
+	{
+		// Dishes of ours set out in the world (on a shelf, a table) were drawn as the game loaded, before the co-save made
+		// their forms into copies of the game's dishes: drawn as the empty dish's bowl, with nothing to take hold of. Off
+		// and on again, so they're drawn as what they are now
+		std::unordered_set<RE::FormID> ours;
+		{
+			std::lock_guard lk(g_mtx);
+			for (int k = 0; k < EspIds::kDishSlots; ++k) {
+				if (g_slots[k].used) {
+					if (auto* f = SlotForm(k)) {
+						ours.insert(f->GetFormID());
+					}
+				}
+			}
+		}
+		auto* tes = RE::TES::GetSingleton();
+		if (ours.empty() || !tes) {
+			return;
+		}
+		std::vector<RE::ObjectRefHandle> refs;
+		tes->ForEachReference([&](RE::TESObjectREFR* a_r) {
+			auto* b = a_r ? a_r->GetBaseObject() : nullptr;
+			if (b && ours.count(b->GetFormID()) && !a_r->IsDisabled() && a_r->Is3DLoaded()) {
+				refs.push_back(a_r->CreateRefHandle());
+			}
+			return RE::BSContainer::ForEachResult::kContinue;
+		});
+		if (refs.empty()) {
+			return;
+		}
+		spdlog::info("Drawing again {} dish(es) of ours set out nearby (drawn before they were made)", refs.size());
+		SKSE::GetTaskInterface()->AddTask([refs]() {
+			for (const auto& h : refs) {
+				if (auto r = h.get(); r && !r->IsDisabled()) {
+					r->Disable();
+					r->Enable(false);
+				}
+			}
+		});
 	}
 
 	void Load(SKSE::SerializationInterface* a_intfc)
