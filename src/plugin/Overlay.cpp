@@ -59,6 +59,7 @@ namespace Overlay
 		ID3D11Device*        g_dev = nullptr;
 		ID3D11DeviceContext* g_ctx = nullptr;
 		std::chrono::steady_clock::time_point g_lastFrame{};
+		std::atomic<std::int64_t>             g_drawnAt{ 0 };  // (steady clock ticks: the kitchen's last frame, or its opening)
 
 		void Push(const InputMsg& a_m)
 		{
@@ -505,6 +506,7 @@ namespace Overlay
 			return;
 		}
 		g_open = a_open;
+		g_drawnAt = std::chrono::steady_clock::now().time_since_epoch().count();
 		for (auto& h : g_held) {
 			h = false;
 		}
@@ -634,6 +636,12 @@ namespace Overlay
 	}
 
 	bool GameCursorShown() { return g_gameCur.load(); }
+
+	float SecondsSinceDrawn()
+	{
+		const auto at = std::chrono::steady_clock::time_point(std::chrono::steady_clock::duration(g_drawnAt.load()));
+		return std::chrono::duration<float>(std::chrono::steady_clock::now() - at).count();
+	}
 
 	namespace
 	{
@@ -785,6 +793,7 @@ namespace Overlay
 		back->GetDesc(&bd);
 		g_screenW = static_cast<float>(bd.Width);
 		g_screenH = static_cast<float>(bd.Height);
+		g_drawnAt = std::chrono::steady_clock::now().time_since_epoch().count();
 
 		auto& io = ImGui::GetIO();
 		io.DisplaySize = ImVec2(static_cast<float>(bd.Width), static_cast<float>(bd.Height));

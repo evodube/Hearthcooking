@@ -5893,6 +5893,19 @@ namespace Cook
 		if (g_phase == Phase::Idle) {
 			return;
 		}
+		// the kitchen open but nothing drawing it (something between the game and the screen: ENB, ReShade, an overlay,
+		// frame generation): it would hold the game with nothing to click, so it closes, nothing used up. Counted in the
+		// kitchen's own time, so a long hitch or the game in the background doesn't count
+		static double s_undrawn = 0.0;
+		s_undrawn = Overlay::SecondsSinceDrawn() > 1.0f ? s_undrawn + dt : 0.0;
+		if (s_undrawn > 6.0) {
+			s_undrawn = 0.0;
+			spdlog::error("The kitchen couldn't draw for 6 s (nothing on screen to click): closed, nothing used up. "
+			              "Something between the game and the screen (ENB, ReShade, an overlay, frame generation) may be in the way");
+			RE::SendHUDMessage::ShowHUDMessage("Hearthcooking couldn't draw the kitchen here, so it closed. See Hearthcooking.log.");
+			CloseKitchen(true);
+			return;
+		}
 		HandleKeys();
 		PadOrbit();
 		if (g_phase == Phase::Cooking && !g_confirm && !g_help && !g_soundBox) {
