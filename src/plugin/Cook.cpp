@@ -205,6 +205,11 @@ namespace Cook
 		Phase                g_phase = Phase::Idle;
 		bool                 g_ovenStation = false;
 		bool                 g_quick = false;  // Quick Cook was chosen: let the game's menu be
+		// The game's one-time help at a new station (closed with Tab) is up: the kitchen waits until it's read and closed.
+		// Opening over it hid it with the kitchen taking every key, so it was never closed and stayed open behind the game
+		// after cooking, which left the scroll-wheel zoom stuck.
+		bool                 g_helpWait = false;
+		constexpr const char* kTutorialMenu = "Tutorial Menu";
 		std::vector<const Recipes::Recipe*> g_book;
 		int                  g_sel = 0;
 		const Recipes::Recipe* g_recipe = nullptr;
@@ -5799,6 +5804,11 @@ namespace Cook
 				g_quick = false;  // they asked for the game's own menu
 				return;
 			}
+			if (auto* ui = RE::UI::GetSingleton(); ui && ui->IsMenuOpen(kTutorialMenu)) {
+				g_helpWait = true;  // the game's help first; the kitchen opens once it's closed
+				spdlog::info("The game's help is up: the kitchen waits for it to close");
+				return;
+			}
 			auto menu = Crafting();
 			auto* sub = menu ? menu->GetCraftingSubMenu() : nullptr;
 			bool  oven = false;
@@ -5825,7 +5835,39 @@ namespace Cook
 		public:
 			RE::BSEventNotifyControl ProcessEvent(const RE::MenuOpenCloseEvent* a_e, RE::BSTEventSource<RE::MenuOpenCloseEvent>*) override
 			{
-				if (!a_e || std::string_view(a_e->menuName.c_str()) != RE::CraftingMenu::MENU_NAME) {
+				if (!a_e) {
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				const std::string_view name(a_e->menuName.c_str());
+				if (name == kTutorialMenu) {
+					if (a_e->opening) {
+						// the help came up after the kitchen opened: step aside to the game's menu so it can be read
+						// and closed, then come back
+						SKSE::GetTaskInterface()->AddTask([] {
+							std::lock_guard lk(g_mtx);
+							if (Scene::IsOpen() && g_phase == Phase::Book) {
+								spdlog::info("The game's help came up: the kitchen steps aside until it's closed");
+								Audio::StopAll();
+								Scene::Close();
+								g_phase = Phase::Idle;
+								ShowCrafting(true);
+								g_helpWait = true;
+							}
+						});
+					} else {
+						SKSE::GetTaskInterface()->AddTask([] {
+							if (!g_helpWait) {
+								return;
+							}
+							g_helpWait = false;
+							if (auto* ui = RE::UI::GetSingleton(); ui && ui->IsMenuOpen(RE::CraftingMenu::MENU_NAME)) {
+								OnCraftingOpened();
+							}
+						});
+					}
+					return RE::BSEventNotifyControl::kContinue;
+				}
+				if (name != RE::CraftingMenu::MENU_NAME) {
 					return RE::BSEventNotifyControl::kContinue;
 				}
 				if (a_e->opening) {
@@ -5833,6 +5875,7 @@ namespace Cook
 				} else {
 					SKSE::GetTaskInterface()->AddTask([] {
 						g_quick = false;
+						g_helpWait = false;
 						if (Scene::IsOpen()) {
 							std::lock_guard lk(g_mtx);
 							CloseKitchen(false);  // the station went away under us
@@ -5873,6 +5916,7 @@ namespace Cook
 	{
 		std::lock_guard lk(g_mtx);
 		g_quick = false;
+		g_helpWait = false;
 		if (Scene::IsOpen()) {
 			CloseKitchen(false);
 		}
