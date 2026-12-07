@@ -2,6 +2,8 @@
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "Recipes.h"
 #include "Lang.h"
+#include "Config.h"
+#include "Ini.h"
 
 #include "EspIds.h"
 
@@ -270,9 +272,7 @@ namespace Recipes
 				}
 				// recipes left out (Hearthcooking.ini [Recipes] Skip, names separated by commas): they cook the game's way
 				{
-					char buf[1024]{};
-					::GetPrivateProfileStringA("Recipes", "Skip", "Cookie,Muffin", buf, sizeof(buf), "Data\\SKSE\\Plugins\\Hearthcooking.ini");
-					const std::string skip = Lower(buf), name = Lower(result->GetName());
+					const std::string skip = Lower(Config::IniFile().Get("Recipes", "Skip", "Cookie,Muffin")), name = Lower(result->GetName());
 					bool skipped = false;
 					std::size_t from = 0;
 					while (from <= skip.size()) {

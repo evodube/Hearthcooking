@@ -7,8 +7,16 @@
 #include <string>
 
 // Data\SKSE\Plugins\Hearthcooking.ini
+namespace Ini
+{
+	class File;
+}
+
 namespace Config
 {
+	// Hearthcooking.ini itself, read and written as a file (see Ini.h): the settings and the mesh picks all go through it
+	Ini::File& IniFile();
+
 	// the sounds that can be turned up or down one by one: their names (a file's name without its take number) and
 	// what the settings page calls them
 	inline constexpr const char* kSoundNames[] = { "chop", "stir", "knead", "flour", "egg", "salt", "pour", "splash", "log", "crank", "hiss",

@@ -1,6 +1,8 @@
 // Hearthcooking - cook by hand in Skyrim Special Edition.
 // Copyright (C) 2026 evodube. GPL-3.0 (LICENSE.txt).
 #include "Kit.h"
+#include "Config.h"
+#include "Ini.h"
 
 #include <set>
 
@@ -19,7 +21,6 @@ namespace Kit
 
 	namespace
 	{
-		constexpr const char* kIni = "Data\\SKSE\\Plugins\\Hearthcooking.ini";
 		constexpr const char* kNames[] = { "Table", "Pot", "Ladle", "Knife", "Board", "Bowl", "Plate", "Log", "SaltBowl", "Salt", "FirePit", "Spit", "Oven", "Peel" };
 		constexpr const char* kOurs[] = { "Worktop", "Pot", "Ladle", "Knife", "Board", "Bowl", "Plate", "Log", "SaltBowl", "", "FirePit", "SpitPosts", "OvenDome", "Peel" };
 
@@ -219,9 +220,7 @@ namespace Kit
 
 		std::string Ini(const char* a_key)
 		{
-			char buf[512]{};
-			::GetPrivateProfileStringA("Meshes", a_key, "", buf, sizeof(buf), kIni);
-			std::string s = buf;
+			std::string s = Config::IniFile().Get("Meshes", a_key, "");
 			if (const auto c = s.find_first_of(";#"); c != std::string::npos) {
 				s.resize(c);
 			}
@@ -289,21 +288,23 @@ namespace Kit
 
 	std::string IngredientMesh(const std::string& a_name)
 	{
-		char buf[512]{};
-		::GetPrivateProfileStringA("Ingredients", a_name.c_str(), "", buf, sizeof(buf), kIni);
-		return buf;
+		return Config::IniFile().Get("Ingredients", a_name, "");
 	}
 
 	void SetIngredientMesh(const std::string& a_name, const std::string& a_path)
 	{
-		::WritePrivateProfileStringA("Ingredients", a_name.c_str(), a_path.empty() ? nullptr : a_path.c_str(), kIni);
+		if (a_path.empty()) {
+			Config::IniFile().Remove("Ingredients", a_name);  // (back to its own)
+		} else {
+			Config::IniFile().Set("Ingredients", a_name, a_path);
+		}
 		spdlog::info("Ingredient {} kept as {}", a_name, a_path.empty() ? "its own" : a_path);
 	}
 
 	void SetMesh(Role a_role, const std::string& a_path)
 	{
 		const int k = static_cast<int>(a_role);
-		::WritePrivateProfileStringA("Meshes", kNames[k], a_path.c_str(), kIni);
+		Config::IniFile().Set("Meshes", kNames[k], a_path);
 		auto& m = g_mesh[k];
 		if (a_path.empty()) {
 			m.path = g_found[k].empty() ? Ours(a_role) : g_found[k];
@@ -397,7 +398,7 @@ namespace Kit
 			}
 			// kept: once found, a thing stays the same from one game to the next (until it's changed in the INI)
 			if (set.empty() && k != static_cast<int>(Role::SaltBowl)) {
-				::WritePrivateProfileStringA("Meshes", key.c_str(), m.vanilla ? m.path.c_str() : "ours", kIni);
+				Config::IniFile().Set("Meshes", key, m.vanilla ? m.path : std::string("ours"));
 			}
 			spdlog::info("Kitchen: {:<8} {} {}{}", key, m.vanilla ? "the game's" : "ours      ", m.path.empty() ? "(none)" : m.path,
 				best && m.vanilla && m.path == best->shown ? fmt::format(" ({}, \"{}\", from {})", best->type == 'F' ? "furniture" : best->type == 'S' ? "static" : "item", best->name, best->plugin) : "");
