@@ -734,8 +734,8 @@ namespace Overlay
 				D3D11_TEXTURE2D_DESC d{};
 				layer->GetDesc(&d);
 				// (with no Present to fall back on, whatever the interface draws on is better than nothing)
-				const bool small = d.Width < 320 || d.Height < 200;
-				if (!(d.BindFlags & D3D11_BIND_RENDER_TARGET) || (small && g_presentSeen.load()) || d.ArraySize != 1) {
+				const bool tiny = d.Width < 320 || d.Height < 200;
+				if (!(d.BindFlags & D3D11_BIND_RENDER_TARGET) || (tiny && g_presentSeen.load()) || d.ArraySize != 1) {
 					layer->Release();
 					layer = nullptr;
 				}
