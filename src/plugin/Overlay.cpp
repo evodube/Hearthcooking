@@ -56,6 +56,9 @@ namespace Overlay
 		bool                 g_imguiReady = false;
 		bool                 g_imguiFailed = false;
 		IDXGISwapChain*      g_sc = nullptr;
+		// The Present hook has run: with Community Shaders' frame generation (and some other mods) the game's frames
+		// never pass through it, so the kitchen is drawn only from inside the interface, into whatever it draws on
+		std::atomic<bool>    g_presentSeen{ false };
 		ID3D11Device*        g_dev = nullptr;
 		ID3D11DeviceContext* g_ctx = nullptr;
 		std::chrono::steady_clock::time_point g_lastFrame{};
@@ -608,25 +611,36 @@ namespace Overlay
 		return true;
 	}
 
+	void Attach(IDXGISwapChain* sc)
+	{
+		if (g_sc || !sc) {
+			return;
+		}
+		DXGI_SWAP_CHAIN_DESC desc{};
+		if (FAILED(sc->GetDesc(&desc)) || !desc.OutputWindow) {
+			return;
+		}
+		ID3D11Device* dev = nullptr;
+		if (FAILED(sc->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&dev))) || !dev) {
+			return;
+		}
+		g_dev = dev;
+		g_dev->GetImmediateContext(&g_ctx);
+		g_sc = sc;
+		g_hwnd = desc.OutputWindow;
+		g_screenW = static_cast<float>(desc.BufferDesc.Width);
+		g_screenH = static_cast<float>(desc.BufferDesc.Height);
+		spdlog::info("Attached to the game's swap chain ({}x{})", desc.BufferDesc.Width, desc.BufferDesc.Height);
+	}
+
 	void OnPresent(IDXGISwapChain* sc)
 	{
-		if (!g_sc) {
-			DXGI_SWAP_CHAIN_DESC desc{};
-			if (FAILED(sc->GetDesc(&desc)) || !desc.OutputWindow) {
-				return;
-			}
-			if (FAILED(sc->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&g_dev))) || !g_dev) {
-				return;
-			}
-			g_dev->GetImmediateContext(&g_ctx);
-			g_sc = sc;
-			g_hwnd = desc.OutputWindow;
-			g_screenW = static_cast<float>(desc.BufferDesc.Width);
-			g_screenH = static_cast<float>(desc.BufferDesc.Height);
-			spdlog::info("Attached to the game's swap chain ({}x{})", desc.BufferDesc.Width, desc.BufferDesc.Height);
-		}
+		Attach(sc);
 		if (sc != g_sc) {
 			return;
+		}
+		if (!g_presentSeen.exchange(true)) {
+			spdlog::info("Present hook: the game's frames come through it");
 		}
 		if (g_drewInMenu) {
 			g_drewInMenu = false;  // already drawn this frame, under the game's cursor
@@ -719,7 +733,9 @@ namespace Overlay
 			if (layer) {
 				D3D11_TEXTURE2D_DESC d{};
 				layer->GetDesc(&d);
-				if (!(d.BindFlags & D3D11_BIND_RENDER_TARGET) || d.Width < 320 || d.Height < 200 || d.ArraySize != 1) {
+				// (with no Present to fall back on, whatever the interface draws on is better than nothing)
+				const bool small = d.Width < 320 || d.Height < 200;
+				if (!(d.BindFlags & D3D11_BIND_RENDER_TARGET) || (small && g_presentSeen.load()) || d.ArraySize != 1) {
 					layer->Release();
 					layer = nullptr;
 				}
@@ -746,6 +762,14 @@ namespace Overlay
 			}
 		}
 		if (!same && !layer) {
+			if (!g_presentSeen.load()) {
+				static bool s_warned = false;
+				if (!s_warned) {
+					s_warned = true;
+					spdlog::warn("The game's frames don't pass through the Present hook and the interface draws on nothing usable: "
+					             "the kitchen can't be shown (Community Shaders' frame generation or another overlay?)");
+				}
+			}
 			return;
 		}
 		g_target = layer;

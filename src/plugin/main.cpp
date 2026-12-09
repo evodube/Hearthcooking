@@ -98,6 +98,9 @@ namespace
 		__try {
 			auto* renderer = RE::BSGraphics::Renderer::GetSingleton();
 			auto* sc = renderer ? reinterpret_cast<IDXGISwapChain*>(renderer->GetRuntimeData().renderWindows[0].swapChain) : nullptr;
+			// taken now, not at the first Present: with Community Shaders' frame generation the game's frames never
+			// pass through the hook, and the kitchen still draws from inside the interface with this
+			Overlay::Attach(sc);
 			return sc && PatchPresentSlot(sc);
 		} __except (Overlay::SehFilter(GetExceptionInformation(), "InstallPresentHook")) {
 			return false;

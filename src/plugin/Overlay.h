@@ -34,6 +34,7 @@ namespace Overlay
 	void* CreateTexture(int a_w, int a_h, const void* a_rgba);
 
 	bool InstallInputSink();
+	void Attach(IDXGISwapChain* a_swapChain);  // the game's swap chain, taken from the renderer as the game starts
 	void OnPresent(IDXGISwapChain* a_swapChain);
 	void OnMenuDisplay();     // from the kitchen menu's turn in the interface's drawing
 	bool GameCursorShown();
