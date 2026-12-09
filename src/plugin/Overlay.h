@@ -3,6 +3,8 @@
 #pragma once
 
 struct IDXGISwapChain;
+struct ID3D11Device;
+struct ID3D11DeviceContext;
 
 // The ImGui layer drawn over the game (Present hook), and the mouse and keys while the kitchen is open. The same plumbing
 // as Hearthsworn and Hearthframe: input arrives as the game's own events, is queued here, and is handed both to ImGui
@@ -34,7 +36,10 @@ namespace Overlay
 	void* CreateTexture(int a_w, int a_h, const void* a_rgba);
 
 	bool InstallInputSink();
-	void Attach(IDXGISwapChain* a_swapChain);  // the game's swap chain, taken from the renderer as the game starts
+	void Attach(IDXGISwapChain* a_swapChain);  // the swap chain the game presents (from the Present hook)
+	// the game's own device, context, window and size, straight from its renderer as the game starts: needs nothing
+	// from the swap chain, which another mod (Community Shaders' frame generation) may have wrapped or replaced
+	void AttachRenderer(IDXGISwapChain* a_swapChain, ID3D11Device* a_dev, ID3D11DeviceContext* a_ctx, HWND a_hwnd, int a_w, int a_h);
 	void OnPresent(IDXGISwapChain* a_swapChain);
 	void OnMenuDisplay();     // from the kitchen menu's turn in the interface's drawing
 	bool GameCursorShown();

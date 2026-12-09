@@ -100,7 +100,12 @@ namespace
 			auto* sc = renderer ? reinterpret_cast<IDXGISwapChain*>(renderer->GetRuntimeData().renderWindows[0].swapChain) : nullptr;
 			// taken now, not at the first Present: with Community Shaders' frame generation the game's frames never
 			// pass through the hook, and the kitchen still draws from inside the interface with this
-			Overlay::Attach(sc);
+			if (renderer) {
+				auto& rd = renderer->GetRuntimeData();
+				auto& w = rd.renderWindows[0];
+				Overlay::AttachRenderer(sc, reinterpret_cast<ID3D11Device*>(rd.forwarder), reinterpret_cast<ID3D11DeviceContext*>(rd.context),
+					reinterpret_cast<HWND>(w.hWnd), w.windowWidth, w.windowHeight);
+			}
 			return sc && PatchPresentSlot(sc);
 		} __except (Overlay::SehFilter(GetExceptionInformation(), "InstallPresentHook")) {
 			return false;

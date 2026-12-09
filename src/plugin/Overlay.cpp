@@ -617,11 +617,13 @@ namespace Overlay
 			return;
 		}
 		DXGI_SWAP_CHAIN_DESC desc{};
-		if (FAILED(sc->GetDesc(&desc)) || !desc.OutputWindow) {
+		if (const HRESULT hr = sc->GetDesc(&desc); FAILED(hr) || !desc.OutputWindow) {
+			spdlog::warn("Swap chain: can't read its description ({:08X})", static_cast<std::uint32_t>(hr));
 			return;
 		}
 		ID3D11Device* dev = nullptr;
-		if (FAILED(sc->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&dev))) || !dev) {
+		if (const HRESULT hr = sc->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&dev)); FAILED(hr) || !dev) {
+			spdlog::warn("Swap chain: can't get its device ({:08X})", static_cast<std::uint32_t>(hr));
 			return;
 		}
 		g_dev = dev;
@@ -631,6 +633,26 @@ namespace Overlay
 		g_screenW = static_cast<float>(desc.BufferDesc.Width);
 		g_screenH = static_cast<float>(desc.BufferDesc.Height);
 		spdlog::info("Attached to the game's swap chain ({}x{})", desc.BufferDesc.Width, desc.BufferDesc.Height);
+	}
+
+	void AttachRenderer(IDXGISwapChain* sc, ID3D11Device* dev, ID3D11DeviceContext* ctx, HWND hwnd, int w, int h)
+	{
+		if (g_sc) {
+			return;
+		}
+		if (!dev || !ctx || !sc) {
+			spdlog::warn("Renderer: no device ({}), context ({}) or swap chain ({}) yet", dev != nullptr, ctx != nullptr, sc != nullptr);
+			return;
+		}
+		dev->AddRef();
+		ctx->AddRef();
+		g_dev = dev;
+		g_ctx = ctx;
+		g_sc = sc;
+		g_hwnd = hwnd;
+		g_screenW = static_cast<float>(w);
+		g_screenH = static_cast<float>(h);
+		spdlog::info("Attached to the game's renderer ({}x{})", w, h);
 	}
 
 	void OnPresent(IDXGISwapChain* sc)
