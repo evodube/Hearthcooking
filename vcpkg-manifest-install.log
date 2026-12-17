@@ -1,0 +1,157 @@
+A suitable version of cmake was not found (required v4.4.0).
+Downloading https://github.com/Kitware/CMake/releases/download/v4.4.0/cmake-4.4.0-windows-x86_64.zip -> cmake-4.4.0-windows-x86_64.zip
+Successfully downloaded cmake-4.4.0-windows-x86_64.zip
+Extracting cmake...
+Detecting compiler hash for triplet x64-windows...
+Compiler found: C:/Program Files/Microsoft Visual Studio/2022/Enterprise/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe
+Detecting compiler hash for triplet x64-windows-static-md...
+Compiler found: C:/Program Files/Microsoft Visual Studio/2022/Enterprise/VC/Tools/MSVC/14.44.35207/bin/Hostx64/x64/cl.exe
+The following packages will be rebuilt:
+    directxmath:x64-windows-static-md@2025-04-03
+    directxtk:x64-windows-static-md@2025-10-27
+    fmt:x64-windows-static-md@12.1.0
+    imgui[core,dx11-binding]:x64-windows-static-md@1.91.9
+    nlohmann-json:x64-windows-static-md@3.12.0#1
+    rapidcsv:x64-windows-static-md@8.90
+    simpleini:x64-windows-static-md@4.25
+    spdlog:x64-windows-static-md@1.16.0
+    toml11:x64-windows-static-md@4.4.0
+  * vcpkg-cmake:x64-windows@2024-04-23
+  * vcpkg-cmake-config:x64-windows@2024-05-23
+    xbyak:x64-windows-static-md@7.28
+Additional packages (*) will be modified to complete this operation.
+Restored 12 package(s) from D:\a\Hearthcooking\Hearthcooking\vcpkg-bincache in 449 ms. Use --debug to see more details.
+Removing 1/24 xbyak:x64-windows-static-md
+Elapsed time to handle xbyak:x64-windows-static-md: 1.71 ms
+Removing 2/24 toml11:x64-windows-static-md
+Elapsed time to handle toml11:x64-windows-static-md: 3.63 ms
+Removing 3/24 spdlog:x64-windows-static-md
+Elapsed time to handle spdlog:x64-windows-static-md: 7.84 ms
+Removing 4/24 simpleini:x64-windows-static-md
+Elapsed time to handle simpleini:x64-windows-static-md: 1.32 ms
+Removing 5/24 rapidcsv:x64-windows-static-md
+Elapsed time to handle rapidcsv:x64-windows-static-md: 926 us
+Removing 6/24 nlohmann-json:x64-windows-static-md
+Elapsed time to handle nlohmann-json:x64-windows-static-md: 3.77 ms
+Removing 7/24 imgui:x64-windows-static-md
+Elapsed time to handle imgui:x64-windows-static-md: 3.1 ms
+Removing 8/24 fmt:x64-windows-static-md
+Elapsed time to handle fmt:x64-windows-static-md: 2.62 ms
+Removing 9/24 directxtk:x64-windows-static-md
+Elapsed time to handle directxtk:x64-windows-static-md: 6.13 ms
+Removing 10/24 directxmath:x64-windows-static-md
+Elapsed time to handle directxmath:x64-windows-static-md: 1.89 ms
+Removing 11/24 vcpkg-cmake:x64-windows
+Elapsed time to handle vcpkg-cmake:x64-windows: 943 us
+Removing 12/24 vcpkg-cmake-config:x64-windows
+Elapsed time to handle vcpkg-cmake-config:x64-windows: 769 us
+Installing 13/24 vcpkg-cmake-config:x64-windows@2024-05-23...
+vcpkg-cmake-config:x64-windows@2024-05-23 package ABI: 43dbbd440d70872f8a2fefd340368af43a07017d5432155971fc57cef217282b
+Elapsed time to handle vcpkg-cmake-config:x64-windows: 1.81 ms
+Installing 14/24 vcpkg-cmake:x64-windows@2024-04-23...
+vcpkg-cmake:x64-windows@2024-04-23 package ABI: e3c37ae809fd0c8c4b6624b962307e5e5257dfc24b1cb99dfe6f8f832f08bab4
+Elapsed time to handle vcpkg-cmake:x64-windows: 2.36 ms
+Installing 15/24 directxmath:x64-windows-static-md@2025-04-03...
+directxmath:x64-windows-static-md@2025-04-03 package ABI: dd5020669e98ab6153bb9cf843d8aba777922e8d31c9915a844d14f42337ef28
+Elapsed time to handle directxmath:x64-windows-static-md: 4.18 ms
+Installing 16/24 directxtk:x64-windows-static-md@2025-10-27...
+directxtk:x64-windows-static-md@2025-10-27 package ABI: e6081f6f0b2d98143cc7a6e9d6c8a1fb91b4f153a807f92a85f6c66402ef3287
+Elapsed time to handle directxtk:x64-windows-static-md: 5.91 ms
+Installing 17/24 fmt:x64-windows-static-md@12.1.0...
+fmt:x64-windows-static-md@12.1.0 package ABI: c0ed497387c5f23d1bc01c1c5f879d6a80216a42dbd5b3e934a0d6af2581f35d
+Elapsed time to handle fmt:x64-windows-static-md: 5.19 ms
+Installing 18/24 imgui[core,dx11-binding]:x64-windows-static-md@1.91.9...
+imgui[core,dx11-binding]:x64-windows-static-md@1.91.9 package ABI: 83af12b8bdfa145f0dc6a934c7578a9abb5b31f64515907c95a2884593eee3cc
+Elapsed time to handle imgui:x64-windows-static-md: 4.8 ms
+Installing 19/24 nlohmann-json:x64-windows-static-md@3.12.0#1...
+nlohmann-json:x64-windows-static-md@3.12.0#1 package ABI: a339ffbf70514624cdc70da79046c30d5cac7e056cfcbb027180920cf1e0b5d1
+Elapsed time to handle nlohmann-json:x64-windows-static-md: 7.67 ms
+Installing 20/24 rapidcsv:x64-windows-static-md@8.90...
+rapidcsv:x64-windows-static-md@8.90 package ABI: aa933b28d39b9425c3bbf9dfc36b9c6c2331156bd9943829c26cadf09b23e796
+Elapsed time to handle rapidcsv:x64-windows-static-md: 2.23 ms
+Installing 21/24 simpleini:x64-windows-static-md@4.25...
+simpleini:x64-windows-static-md@4.25 package ABI: ea4c93d6a2db77b01079595bdee540f2f5dadebe728343bb4671688998da5f4e
+Elapsed time to handle simpleini:x64-windows-static-md: 2.66 ms
+Installing 22/24 spdlog:x64-windows-static-md@1.16.0...
+spdlog:x64-windows-static-md@1.16.0 package ABI: 6a69ce1613056f8081d1eda4f19fc4cd704f8a6138c3965d97b471f7a27ee9c7
+Elapsed time to handle spdlog:x64-windows-static-md: 16.4 ms
+Installing 23/24 toml11:x64-windows-static-md@4.4.0...
+toml11:x64-windows-static-md@4.4.0 package ABI: df7213392c922353befba046b99d501365902741d567d14767d25345a22cc979
+Elapsed time to handle toml11:x64-windows-static-md: 11.3 ms
+Installing 24/24 xbyak:x64-windows-static-md@7.28...
+xbyak:x64-windows-static-md@7.28 package ABI: cbfa267f06ef20f9c6be82d2c8f8ff26a8ade220bed5d0c0e8eaa31959f8efb1
+Elapsed time to handle xbyak:x64-windows-static-md: 3.67 ms
+Installed contents are licensed to you by owners. Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.
+Packages installed in this vcpkg installation declare the following licenses:
+BSD-3-Clause
+MIT
+The DirectXMath package provides CMake targets:
+
+    find_package(directxmath CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE Microsoft::DirectXMath)
+
+The DirectX Tool Kit for DX11 package provides CMake targets:
+
+    find_package(directxtk CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE Microsoft::DirectXTK)
+
+The package fmt provides CMake targets:
+
+    find_package(fmt CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE fmt::fmt)
+
+    # Or use the header-only version
+    find_package(fmt CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE fmt::fmt-header-only)
+
+imgui provides CMake targets:
+
+  # this is heuristically generated, and may not be correct
+  find_package(imgui CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE imgui::imgui)
+
+The package nlohmann-json provides CMake targets:
+
+    find_package(nlohmann_json CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE nlohmann_json::nlohmann_json)
+
+The package nlohmann-json can be configured to not provide implicit conversions via a custom triplet file:
+
+    set(nlohmann-json_IMPLICIT_CONVERSIONS OFF)
+
+For more information, see the docs here:
+    
+    https://json.nlohmann.me/api/macros/json_use_implicit_conversions/
+
+rapidcsv is header-only and can be used from CMake via:
+
+  find_path(RAPIDCSV_INCLUDE_DIRS "rapidcsv.h")
+  target_include_directories(main PRIVATE ${RAPIDCSV_INCLUDE_DIRS})
+
+simpleini is header-only and can be used from CMake via:
+
+  find_path(SIMPLEINI_INCLUDE_DIRS "ConvertUTF.c")
+  target_include_directories(main PRIVATE ${SIMPLEINI_INCLUDE_DIRS})
+
+The package spdlog provides CMake targets:
+
+    find_package(spdlog CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE spdlog::spdlog)
+
+    # Or use the header-only version
+    find_package(spdlog CONFIG REQUIRED)
+    target_link_libraries(main PRIVATE spdlog::spdlog_header_only)
+
+toml11 provides CMake targets:
+
+  # this is heuristically generated, and may not be correct
+  find_package(toml11 CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE toml11::toml11)
+
+xbyak provides CMake targets:
+
+  # this is heuristically generated, and may not be correct
+  find_package(xbyak CONFIG REQUIRED)
+  target_link_libraries(main PRIVATE xbyak::xbyak)
+
+All requested installations completed successfully in: 108 ms
