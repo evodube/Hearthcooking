@@ -129,8 +129,12 @@ namespace
 				spdlog::error("Could not install the Present hook - the kitchen will not appear");
 			}
 			break;
+		case SKSE::MessagingInterface::kPreLoadGame:
+			Recipes::PreLoad(static_cast<const char*>(a_msg->data));
+			break;
 		case SKSE::MessagingInterface::kPostLoadGame:
 		case SKSE::MessagingInterface::kNewGame:
+			Recipes::EndLoad();
 			{
 				static bool s_input = false;
 				if (!s_input) {

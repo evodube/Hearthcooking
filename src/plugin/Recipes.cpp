@@ -26,6 +26,12 @@ namespace Recipes
 			std::vector<RE::BGSKeyword*> keywords;
 		};
 		std::array<Slot, EspIds::kDishSlots> g_slots;
+		// Effects a dish no longer has are never freed: an effect running on the player (eaten an hour ago) points at
+		// the effect it came from, and freeing it under that would be a crash. A few bytes a dish, once.
+		std::vector<RE::Effect*> g_retired;
+		// The dishes were made from the save being loaded before the game read it (see PreLoad): the co-save's load and
+		// the revert must leave them as they are
+		bool g_preloaded = false;
 		std::unordered_map<RE::FormID, std::uint8_t> g_best;  // the game's dish -> the best tier made (+1; 0 none)
 
 		std::string Lower(std::string a_s)
@@ -118,6 +124,9 @@ namespace Recipes
 				return false;
 			}
 			auto& slot = g_slots[a_k];
+			if (slot.used && slot.base == a_base->GetFormID() && slot.tier == a_tier && !s->effects.empty()) {
+				return true;  // already this dish (made before the game read the save): left alone, its effects in use
+			}
 			const std::string name = TrF("{} {}", Tr(hc::TierName(a_tier)), a_base->GetName());  // ("Masterwork Venison Stew": the order's the translation's)
 			s->fullName = name.c_str();
 			s->SetModel(a_base->GetModel());
@@ -133,9 +142,7 @@ namespace Recipes
 			s->equipSlot = a_base->equipSlot;
 			// the effects: stronger and longer, or weaker and shorter
 			s->effects.clear();
-			for (auto* e : slot.ours) {
-				delete e;
-			}
+			g_retired.insert(g_retired.end(), slot.ours.begin(), slot.ours.end());
 			slot.ours.clear();
 			// (burnt: half as strong and half as long. Never none: the game's item card reads a potion's strongest
 			// effect without checking, and a dish with no effects crashes the inventory)
@@ -648,6 +655,33 @@ namespace Recipes
 				a_intfc->WriteRecordData(s.base);
 			}
 		}
+		// the same dishes by plugin name and local ID, read before the game loads the save (PreLoad), when the save's
+		// load order isn't known yet
+		if (a_intfc->OpenRecord('HCDN', 1)) {
+			std::uint32_t n = 0;
+			for (const auto& s : g_slots) {
+				n += s.used;
+			}
+			a_intfc->WriteRecordData(n);
+			for (int k = 0; k < EspIds::kDishSlots; ++k) {
+				const auto& s = g_slots[k];
+				if (!s.used) {
+					continue;
+				}
+				auto*             f = RE::TESForm::LookupByID(s.base);
+				const auto*       file = f ? f->GetFile(0) : nullptr;
+				const std::string plugin = file ? std::string(file->GetFilename()) : std::string();
+				const std::uint16_t slot = static_cast<std::uint16_t>(k);
+				const std::uint8_t  tier = static_cast<std::uint8_t>(s.tier);
+				const std::uint8_t  len = static_cast<std::uint8_t>((std::min)(plugin.size(), std::size_t(255)));
+				const std::uint32_t local = f ? f->GetLocalFormID() : 0;
+				a_intfc->WriteRecordData(slot);
+				a_intfc->WriteRecordData(tier);
+				a_intfc->WriteRecordData(len);
+				a_intfc->WriteRecordData(plugin.data(), len);
+				a_intfc->WriteRecordData(local);
+			}
+		}
 		if (a_intfc->OpenRecord('HCBT', 1)) {
 			const std::uint32_t n = static_cast<std::uint32_t>(g_best.size());
 			a_intfc->WriteRecordData(n);
@@ -729,7 +763,7 @@ namespace Recipes
 						g_slots[slot].tier = static_cast<hc::Tier>(tier);
 					}
 				}
-				spdlog::info("Loaded {} cooked dishes", bound);
+				spdlog::info("Loaded {} cooked dishes{}", bound, g_preloaded ? " (made before the game read the save)" : "");
 			} else if (type == 'HCBT') {
 				std::uint32_t n = 0;
 				a_intfc->ReadRecordData(n);
@@ -750,6 +784,16 @@ namespace Recipes
 	void Revert()
 	{
 		std::lock_guard lk(g_mtx);
+		if (g_preloaded) {
+			g_best.clear();
+			return;  // the dishes are already the loading save's (PreLoad)
+		}
+		ClearSlots();
+		g_best.clear();
+	}
+
+	void ClearSlots()
+	{
 		for (int k = 0; k < EspIds::kDishSlots; ++k) {
 			auto& s = g_slots[k];
 			if (!s.used) {
@@ -762,11 +806,147 @@ namespace Recipes
 					f->RemoveKeywords(s.keywords);
 				}
 			}
-			for (auto* e : s.ours) {
-				delete e;
-			}
+			g_retired.insert(g_retired.end(), s.ours.begin(), s.ours.end());
 			s = Slot{};
 		}
-		g_best.clear();
+	}
+
+	void EndLoad() { g_preloaded = false; }
+
+	// ---------------------------------------------------------------- before the game reads a save
+	// The game restores the effects running on the player as it reads the save, each pointing at the dish it came
+	// from. Our dishes are empty records in Hearthcooking.esp, filled from the co-save, and SKSE reads the co-save only
+	// after the game has read the save: so a Masterwork soup eaten before saving came back with no effects, its effect
+	// was dropped, and what it had added to health or stamina stayed for good. So the co-save is read here first, by
+	// hand, and the dishes are made before the game reads the save.
+	void PreLoad(const char* a_save)
+	{
+		std::lock_guard lk(g_mtx);
+		g_preloaded = false;
+		if (!a_save || !*a_save) {
+			return;
+		}
+		std::string name = a_save;
+		if (name.size() > 4 && Lower(name.substr(name.size() - 4)) == ".ess") {
+			name.resize(name.size() - 4);
+		}
+		std::string saves = "Saves\\";
+		if (auto* ini = RE::INISettingCollection::GetSingleton()) {
+			if (auto* set = ini->GetSetting("sLocalSavePath:General"); set && set->GetString() && *set->GetString()) {
+				saves = set->GetString();
+			}
+		}
+		auto dir = SKSE::log::log_directory();
+		if (!dir) {
+			return;
+		}
+		const auto path = dir->parent_path() / saves / (name + ".skse");
+		std::ifstream f(path, std::ios::binary);
+		if (!f) {
+			spdlog::info("Before loading {}: no co-save at {}", name, path.string());
+			return;
+		}
+		std::vector<char> buf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+		std::size_t       at = 0;
+		auto              u32 = [&](std::uint32_t& a_v) {
+			if (at + 4 > buf.size()) {
+				return false;
+			}
+			std::memcpy(&a_v, buf.data() + at, 4);
+			at += 4;
+			return true;
+		};
+		// SKSE's co-save: a header (signature, format, SKSE version, game version, plugin count), then per plugin
+		// (its ID, chunk count, length) its chunks (type, version, length, data)
+		std::uint32_t sig = 0, fmt = 0, skse = 0, game = 0, plugins = 0;
+		if (!u32(sig) || !u32(fmt) || !u32(skse) || !u32(game) || !u32(plugins)) {
+			return;
+		}
+		const char* names = nullptr;
+		std::size_t namesLen = 0;
+		const char* raw = nullptr;
+		std::size_t rawLen = 0;
+		for (std::uint32_t p = 0; p < plugins; ++p) {
+			std::uint32_t id = 0, chunks = 0, plen = 0;
+			if (!u32(id) || !u32(chunks) || !u32(plen)) {
+				return;
+			}
+			const std::size_t end = at + plen;
+			if (end > buf.size()) {
+				return;
+			}
+			if (id == 'HCOK') {
+				for (std::uint32_t c = 0; c < chunks && at + 12 <= end; ++c) {
+					std::uint32_t type = 0, ver = 0, len = 0;
+					u32(type), u32(ver), u32(len);
+					if (at + len > end) {
+						break;
+					}
+					if (type == 'HCDN') {
+						names = buf.data() + at, namesLen = len;
+					} else if (type == 'HCDS') {
+						raw = buf.data() + at, rawLen = len;
+					}
+					at += len;
+				}
+			}
+			at = end;
+		}
+		if (!names && !raw) {
+			return;
+		}
+		ClearSlots();
+		auto* dh = RE::TESDataHandler::GetSingleton();
+		int   made = 0;
+		if (names && dh) {
+			std::size_t i = 0;
+			auto        rd = [&](void* a_out, std::size_t a_n) {
+				if (i + a_n > namesLen) {
+					return false;
+				}
+				std::memcpy(a_out, names + i, a_n);
+				i += a_n;
+				return true;
+			};
+			std::uint32_t n = 0;
+			rd(&n, 4);
+			for (std::uint32_t j = 0; j < n; ++j) {
+				std::uint16_t slot = 0;
+				std::uint8_t  tier = 0, len = 0;
+				std::uint32_t local = 0;
+				char          plugin[256] = {};
+				if (!rd(&slot, 2) || !rd(&tier, 1) || !rd(&len, 1) || !rd(plugin, len) || !rd(&local, 4)) {
+					break;
+				}
+				auto* base = len ? dh->LookupForm<RE::AlchemyItem>(local, std::string_view(plugin, len)) : nullptr;
+				if (slot < EspIds::kDishSlots && base && Bind(slot, base, static_cast<hc::Tier>((std::min)(tier, std::uint8_t(3))))) {
+					++made;
+				}
+			}
+		} else if (raw) {
+			// a save from before the names were kept: by its form IDs, as the load order is now (it's nearly always
+			// the same); the co-save's own load puts anything moved right afterwards
+			std::size_t i = 0;
+			std::uint32_t n = 0;
+			if (rawLen >= 4) {
+				std::memcpy(&n, raw, 4);
+				i = 4;
+			}
+			for (std::uint32_t j = 0; j < n && i + 7 <= rawLen; ++j) {
+				std::uint16_t slot = 0;
+				std::uint8_t  tier = 0;
+				RE::FormID    id = 0;
+				std::memcpy(&slot, raw + i, 2);
+				std::memcpy(&tier, raw + i + 2, 1);
+				std::memcpy(&id, raw + i + 3, 4);
+				i += 7;
+				auto* base = RE::TESForm::LookupByID<RE::AlchemyItem>(id);
+				if (slot < EspIds::kDishSlots && base && base->IsFood() && Bind(slot, base, static_cast<hc::Tier>((std::min)(tier, std::uint8_t(3))))) {
+					++made;
+				}
+			}
+		}
+		g_preloaded = true;
+		spdlog::info("Before loading {}: made {} cooked dishes from its co-save, so effects from them come back", name, made);
 	}
 }

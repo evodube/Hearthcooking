@@ -74,4 +74,7 @@ namespace Recipes
 	void Load(SKSE::SerializationInterface* a_intfc);
 	void RedrawPlaced();  // on load: our dishes set out in the world, drawn again as the dishes they now are
 	void Revert();
+	void ClearSlots();
+	void PreLoad(const char* a_save);  // kPreLoadGame: our dishes made from the save's co-save before the game reads it
+	void EndLoad();                    // kPostLoadGame / kNewGame
 }
